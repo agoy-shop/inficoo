@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Infico</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+body {
+  background-color: #111b21;
+  display: flex; justify-content: center; align-items: center;
+  min-height: 100vh;
+}
+
+.app-container {
+  width: 100%; max-width: 450px; height: 100vh;
+  background-color: #0b141a; color: #e9edef;
+  display: flex; flex-direction: column;
+  position: relative; overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+}
+
+.screen { display: none; flex-direction: column; height: 100%; }
+.screen.active { display: flex; }
+
+/* ---------- AUTH SCREENS ---------- */
+.auth-wrap {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  padding: 32px 28px;
+}
+.auth-logo {
+  width: 64px; height: 64px; border-radius: 18px;
+  background: linear-gradient(135deg, #00a884, #06cf9c);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; margin-bottom: 24px;
+}
+.auth-wrap h1 { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+.auth-wrap p.subtitle { color: #8696a0; font-size: 14px; margin-bottom: 28px; }
+
+.field { margin-bottom: 16px; position: relative; }
+.field label { display: block; font-size: 12px; color: #8696a0; margin-bottom: 6px; }
+.field input {
+  width: 100%; background-color: #202c33; border: 1.5px solid transparent;
+  border-radius: 10px; padding: 13px 14px; color: #fff; font-size: 14px; outline: none;
+}
+.field input:focus { border-color: #00a884; }
+.field .hint { font-size: 12px; margin-top: 6px; min-height: 14px; }
+.hint.ok { color: #06cf9c; }
+.hint.bad { color: #f15c6d; }
+.hint.neutral { color: #8696a0; }
+
+.strength-bar { display: flex; gap: 4px; margin-top: 8px; }
+.strength-bar div { height: 4px; flex: 1; border-radius: 2px; background-color: #2a3942; }
+.strength-bar div.on-weak { background-color: #f15c6d; }
+.strength-bar div.on-medium { background-color: #ffb020; }
+.strength-bar div.on-strong { background-color: #06cf9c; }
+
+.btn-primary {
+  width: 100%; background-color: #00a884; color: #fff; border: none;
+  border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 600;
+  cursor: pointer; margin-top: 8px;
+}
+.btn-primary:disabled { background-color: #2a3942; color: #667781; cursor: not-allowed; }
+.btn-primary:active:not(:disabled) { opacity: 0.85; }
+
+.switch-auth { text-align: center; margin-top: 22px; font-size: 13px; color: #8696a0; }
+.switch-auth span { color: #00a884; font-weight: 600; cursor: pointer; }
+
+.error-banner {
+  background-color: rgba(241,92,109,0.12); color: #f15c6d; font-size: 13px;
+  padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; display: none;
+}
+.error-banner.show { display: block; }
+
+/* ---------- HEADER / SEARCH / FILTERS (home) ---------- */
+header {
+  padding: 20px 16px 8px 16px; display: flex; justify-content: space-between; align-items: center;
+}
+header h1 { font-size: 22px; font-weight: 600; color: #fff; }
+.header-icons { display: flex; gap: 18px; font-size: 18px; align-items: center; }
+.header-icons span { cursor: pointer; }
+
+.avatar-badge {
+  width: 30px; height: 30px; border-radius: 50%; background: #00a884;
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+.req-badge {
+  position: absolute; top: -4px; right: -6px; background-color: #f15c6d; color: #fff;
+  font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; padding: 0 3px;
+}
+
+.friend-action-btn {
+  border: none; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.friend-action-btn.add { background-color: #00a884; color: #0b141a; }
+.friend-action-btn.pending { background-color: #2a3942; color: #8696a0; cursor: default; }
+.friend-action-btn.chat { background-color: #202c33; color: #00a884; border: 1px solid #00a884; }
+
+.request-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.request-row .info { flex: 1; }
+.request-row .name { font-size: 15px; font-weight: 600; color: #fff; }
+.request-row .sub { font-size: 12px; color: #8696a0; }
+.request-row .actions { display: flex; gap: 8px; }
+.btn-accept { background-color: #00a884; color: #0b141a; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.btn-decline { background-color: #2a3942; color: #e9edef; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+.menu-dropdown {
+  position: absolute; top: 56px; right: 16px; background-color: #233138;
+  border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,0.4); overflow: hidden;
+  display: none; z-index: 30; min-width: 150px;
+}
+.menu-dropdown.show { display: block; }
+.menu-dropdown div { padding: 12px 16px; font-size: 14px; cursor: pointer; }
+.menu-dropdown div:hover { background-color: #2a3942; }
+
+.search-container { padding: 4px 16px; }
+.search-box {
+  background-color: #202c33; border-radius: 99px; padding: 10px 16px;
+  display: flex; align-items: center; gap: 12px; cursor: pointer;
+}
+.search-box input { background: transparent; border: none; outline: none; color: #fff; font-size: 14px; width: 100%; }
+.search-box input::placeholder { color: #8696a0; }
+
+.filter-container { padding: 12px 16px; display: flex; gap: 8px; }
+.filter-pill {
+  background-color: #202c33; color: #8696a0; padding: 6px 16px;
+  border-radius: 99px; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.filter-pill.active { color: #00a884; }
+
+main { flex: 1; overflow-y: auto; }
+.empty-state {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #667781; font-size: 14px; gap: 10px; padding: 0 40px; text-align: center;
+}
+
+/* ---------- CHAT LIST ITEM ---------- */
+.chat-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; cursor: pointer; }
+.chat-item:hover { background-color: #182229; }
+.chat-avatar {
+  width: 48px; height: 48px; border-radius: 50%; background-color: #2a3942;
+  display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700;
+  color: #fff; flex-shrink: 0;
+}
+.chat-info { flex: 1; min-width: 0; border-bottom: 1px solid #1c262c; padding-bottom: 10px; }
+.chat-top { display: flex; justify-content: space-between; }
+.chat-name { font-size: 15px; font-weight: 600; color: #fff; }
+.chat-time { font-size: 11px; color: #8696a0; }
+.chat-preview { font-size: 13px; color: #8696a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- FLOATING BUTTONS ---------- */
+.floating-buttons { position: absolute; bottom: 90px; right: 16px; display: flex; flex-direction: column; gap: 12px; }
+.btn-chat {
+  width: 56px; height: 56px; background-color: #00a884; border-radius: 16px; border: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #0b141a;
+}
+
+/* ---------- BOTTOM NAV ---------- */
+footer {
+  background-color: #0b141a; border-top: 1px solid #222e35; padding: 10px 0; display: flex; justify-content: space-around;
+}
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #8696a0; flex: 1; cursor: pointer; }
+.nav-item.active { color: #fff; }
+.nav-icon-wrapper { position: relative; padding: 4px 20px; border-radius: 99px; }
+.nav-item.active .nav-icon-wrapper { background-color: #202c33; }
+
+.home-bar { height: 20px; display: flex; justify-content: center; align-items: center; background-color: #0b141a; }
+.bar { width: 120px; height: 4px; background-color: #54656f; border-radius: 99px; }
+
+/* ---------- NEW CHAT / SEARCH SCREEN ---------- */
+.subheader { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.back-btn { font-size: 20px; cursor: pointer; color: #e9edef; }
+.subheader h2 { font-size: 18px; font-weight: 600; }
+.search-list { flex: 1; overflow-y: auto; }
+
+/* ---------- CHAT CONVERSATION ---------- */
+.chat-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #1c262c; }
+.chat-header .chat-avatar { width: 38px; height: 38px; font-size: 14px; }
+.chat-header .who { font-size: 15px; font-weight: 600; color: #fff; }
+.chat-header .status-line { font-size: 12px; color: #8696a0; }
+
+.messages { flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 8px;
+  background-image: radial-gradient(#182229 1px, transparent 1px); background-size: 18px 18px; }
+.bubble { max-width: 75%; padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; position: relative; }
+.bubble.out { align-self: flex-end; background-color: #005c4b; color: #e9edef; border-bottom-right-radius: 2px; }
+.bubble.in { align-self: flex-start; background-color: #202c33; color: #e9edef; border-bottom-left-radius: 2px; }
+.bubble .t { font-size: 10px; color: #8696a0; margin-top: 4px; text-align: right; }
+
+.input-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background-color: #0b141a; }
+.input-bar input {
+  flex: 1; background-color: #202c33; border: none; border-radius: 22px; padding: 12px 16px;
+  color: #fff; font-size: 14px; outline: none;
+}
+.send-btn {
+  width: 42px; height: 42px; border-radius: 50%; background-color: #00a884; border: none;
+  color: #0b141a; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+
+/* ---------- STATUS SCREEN ---------- */
+.status-section-title { font-size: 13px; color: #8696a0; padding: 14px 16px 6px; }
+.status-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; cursor: pointer; }
+.status-item:hover { background-color: #182229; }
+.status-ring {
+  width: 48px; height: 48px; border-radius: 50%; padding: 2px;
+  background: conic-gradient(#00a884 0deg 360deg); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.status-ring.mine { background: #2a3942; }
+.status-ring .inner {
+  width: 44px; height: 44px; border-radius: 50%; background-color: #2a3942; display: flex;
+  align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: 16px; position: relative;
+}
+.status-plus {
+  position: absolute; bottom: -2px; right: -2px; width: 18px; height: 18px; border-radius: 50%;
+  background-color: #00a884; color: #0b141a; font-size: 13px; display: flex; align-items: center; justify-content: center;
+  border: 2px solid #0b141a;
+}
+.status-name { font-size: 15px; font-weight: 600; color: #fff; }
+.status-time { font-size: 12px; color: #8696a0; }
+
+/* ---------- MODAL (view status / toast) ---------- */
+.overlay {
+  position: absolute; inset: 0; background-color: rgba(0,0,0,0.75); display: none;
+  align-items: center; justify-content: center; z-index: 40; padding: 24px;
+}
+.overlay.show { display: flex; }
+.status-view-box { background-color: #202c33; border-radius: 14px; padding: 24px; width: 100%; text-align: center; }
+.status-view-box .name { font-weight: 700; margin-bottom: 10px; color: #fff; }
+.status-view-box .text { font-size: 16px; margin-bottom: 16px; color: #e9edef; }
+.status-view-box .close-x { margin-top: 4px; font-size: 13px; color: #00a884; cursor: pointer; }
+
+.toast {
+  position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%);
+  background-color: #233138; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px;
+  opacity: 0; transition: opacity 0.25s; z-index: 50; white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+
+  <!-- ===================== LOGIN ===================== -->
+  <div class="screen active" id="screen-login">
+    <div class="auth-wrap">
+      <div class="auth-logo">💬</div>
+      <h1>Masuk ke Infico</h1>
+      <p class="subtitle">Kirim pesan dan bagikan status ke siapa saja pakai username.</p>
+      <div class="error-banner" id="login-error"></div>
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="login-username" placeholder="mis. budi123" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>Kata sandi</label>
+        <input type="password" id="login-password" placeholder="Kata sandi">
+      </div>
+      <button class="btn-primary" onclick="loginUser()">Masuk</button>
+      <div class="switch-auth">Belum punya akun? <span onclick="goToRegister()">Daftar</span></div>
+      <div class="switch-auth" style="margin-top:6px;font-size:12px;">Coba demo: <b>budi123</b> / <b>Budi@2024</b></div>
+    </div>
+  </div>
+
+  <!-- ===================== REGISTER ===================== -->
+  <div class="screen" id="screen-register">
+    <div class="auth-wrap">
+      <div class="auth-logo">📝</div>
+      <h1>Buat akun baru</h1>
+      <p class="subtitle">Pilih username unik supaya orang lain bisa menemukanmu.</p>
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="mis. dinda_99" autocomplete="off" oninput="onUsernameInput()">
+        <div class="hint neutral" id="reg-username-hint">Min. 4 karakter, huruf/angka/underscore</div>
+      </div>
+      <div class="field">
+        <label>Kata sandi</label>
+        <input type="password" id="reg-password" placeholder="Buat kata sandi kuat" oninput="onPasswordInput()">
+        <div class="strength-bar">
+          <div id="sb1"></div><div id="sb2"></div><div id="sb3"></div>
+        </div>
+        <div class="hint neutral" id="reg-password-hint">Gunakan campuran huruf besar, kecil, angka & simbol</div>
+      </div>
+      <div class="field">
+        <label>Ulangi kata sandi</label>
+        <input type="password" id="reg-password2" placeholder="Ulangi kata sandi" oninput="onPassword2Input()">
+        <div class="hint neutral" id="reg-password2-hint"></div>
+      </div>
+      <button class="btn-primary" id="reg-submit" onclick="registerUser()" disabled>Daftar</button>
+      <div class="switch-auth">Sudah punya akun? <span onclick="goToLogin()">Masuk</span></div>
+    </div>
+  </div>
+
+  <!-- ===================== HOME (CHAT LIST) ===================== -->
+  <div class="screen" id="screen-home">
+    <header>
+      <h1>Chat</h1>
+      <div class="header-icons">
+        <span onclick="openNewChat()">✏️</span>
+        <span style="position:relative;cursor:pointer;" onclick="openRequestsScreen()">🔔<span class="req-badge" id="req-badge" style="display:none;"></span></span>
+        <span class="avatar-badge" id="my-avatar" onclick="toggleMenu()">A</span>
+      </div>
+    </header>
+
+    <div class="menu-dropdown" id="menu-dropdown">
+      <div onclick="openMyStatusEditor()">Status saya</div>
+      <div onclick="logout()">Keluar</div>
+    </div>
+
+    <div class="search-container">
+      <div class="search-box" onclick="openNewChat()">
+        <span style="color:#8696a0;">🔍</span>
+        <input type="text" placeholder="Cari username untuk mulai chat" readonly>
+      </div>
+    </div>
+
+    <div class="filter-container">
+      <div class="filter-pill active">Semua</div>
+      <div class="filter-pill">Belum dibaca</div>
+      <div class="filter-pill">Favorit</div>
+    </div>
+
+    <main id="chat-list-area"></main>
+
+    <div class="floating-buttons">
+      <button class="btn-chat" onclick="openNewChat()">💬</button>
+    </div>
+
+    <footer>
+      <div class="nav-item active" id="nav-chat" onclick="switchTab('chat')">
+        <div class="nav-icon-wrapper">💬</div><span>Chat</span>
+      </div>
+      <div class="nav-item" id="nav-status" onclick="switchTab('status')">
+        <div class="nav-icon-wrapper">⭕</div><span>Status</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Fitur Komunitas segera hadir')">
+        <div class="nav-icon-wrapper">👥</div><span>Komunitas</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Fitur Panggilan segera hadir')">
+        <div class="nav-icon-wrapper">📞</div><span>Panggilan</span>
+      </div>
+    </footer>
+
+    <div class="home-bar"><div class="bar"></div></div>
+  </div>
+
+  <!-- ===================== NEW CHAT / SEARCH USERNAME ===================== -->
+  <div class="screen" id="screen-newchat">
+    <div class="subheader">
+      <span class="back-btn" onclick="closeNewChat()">←</span>
+      <h2>Cari Teman</h2>
+    </div>
+    <div class="search-container">
+      <div class="search-box">
+        <span style="color:#8696a0;">🔍</span>
+        <input type="text" id="search-username-input" placeholder="Masukin username teman..." oninput="renderSearchResults()" autofocus>
+      </div>
+    </div>
+    <div class="search-list" id="search-results"></div>
+  </div>
+
+  <!-- ===================== FRIEND REQUESTS ===================== -->
+  <div class="screen" id="screen-requests">
+    <div class="subheader">
+      <span class="back-btn" onclick="closeRequestsScreen()">←</span>
+      <h2>Permintaan Pertemanan</h2>
+    </div>
+    <div class="search-list" id="requests-list"></div>
+  </div>
+
+  <!-- ===================== CHAT CONVERSATION ===================== -->
+  <div class="screen" id="screen-chat">
+    <div class="chat-header">
+      <span class="back-btn" onclick="closeChat()">←</span>
+      <div class="chat-avatar" id="chat-partner-avatar">?</div>
+      <div>
+        <div class="who" id="chat-partner-name">-</div>
+        <div class="status-line">online</div>
+      </div>
+    </div>
+    <div class="messages" id="messages-area"></div>
+    <div class="input-bar">
+      <input type="text" id="message-input" placeholder="Ketik pesan" onkeydown="if(event.key==='Enter')sendMessage()">
+      <button class="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+
+  <!-- ===================== STATUS TAB ===================== -->
+  <div class="screen" id="screen-status">
+    <header><h1>Status</h1></header>
+    <main id="status-list-area" style="overflow-y:auto;"></main>
+    <footer>
+      <div class="nav-item" onclick="switchTab('chat')">
+        <div class="nav-icon-wrapper">💬</div><span>Chat</span>
+      </div>
+      <div class="nav-item active" id="nav-status-2">
+        <div class="nav-icon-wrapper">⭕</div><span>Status</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Fitur Komunitas segera hadir')">
+        <div class="nav-icon-wrapper">👥</div><span>Komunitas</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Fitur Panggilan segera hadir')">
+        <div class="nav-icon-wrapper">📞</div><span>Panggilan</span>
+      </div>
+    </footer>
+    <div class="home-bar"><div class="bar"></div></div>
+  </div>
+
+  <!-- overlays -->
+  <div class="overlay" id="status-overlay">
+    <div class="status-view-box">
+      <div class="name" id="status-view-name"></div>
+      <div class="text" id="status-view-text"></div>
+      <div class="close-x" onclick="closeOverlay('status-overlay')">Tutup</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="mystatus-overlay">
+    <div class="status-view-box">
+      <div class="name">Tulis status</div>
+      <div class="field" style="text-align:left;">
+        <input type="text" id="mystatus-input" placeholder="Lagi mikirin apa?" style="width:100%;background:#0b141a;border:none;border-radius:8px;padding:12px;color:#fff;">
+      </div>
+      <button class="btn-primary" onclick="saveMyStatus()">Bagikan</button>
+      <div class="close-x" onclick="closeOverlay('mystatus-overlay')">Batal</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ============ MOCK "DATABASE" (in-memory, hilang saat refresh) ============ */
+let users = {
+  budi123:      { password: "Budi@2024",  status: { text: "Lagi liburan di Bali 🌴", time: "2 jam lalu" }, friends: [], incoming: ["sari_amanda"], outgoing: [] },
+  sari_amanda:  { password: "Sari#123",   status: { text: "Meeting seharian 😅", time: "5 jam lalu" }, friends: [], incoming: [], outgoing: ["budi123"] },
+  "joko.w":     { password: "Joko1234!",  status: { text: "Nonton bola malam ini ⚽", time: "kemarin" }, friends: [], incoming: [], outgoing: [] },
+  dinda99:      { password: "Dinda@99a",  status: null, friends: [], incoming: [], outgoing: [] }
+};
+
+let currentUser = null;          // username yang sedang login
+let chats = {};                  // { username: [ {from:'me'|username, text, time} ] }
+let activeChatWith = null;
+let activeTab = "chat";
+
+const seedAutoReplies = [
+  "Oke siap 👍", "Wah asik!", "Hehe iya bener", "Lagi sibuk dikit, nanti gua bales ya",
+  "Wkwk gass", "Noted!", "Bentar gua cek dulu"
+];
+
+/* ============ PENYIMPANAN (biar gak perlu login ulang tiap buka lagi) ============ */
+const STORAGE_KEY = "infico-state";
+let storageReady = false;
+
+async function saveState(){
+  if (!storageReady) return;
+  try {
+    await window.storage.set(STORAGE_KEY, JSON.stringify({ users, chats, currentUser }), false);
+  } catch (e){ console.error("Gagal menyimpan data:", e); }
+}
+
+async function loadState(){
+  try {
+    const result = await window.storage.get(STORAGE_KEY, false);
+    if (result && result.value){
+      const saved = JSON.parse(result.value);
+      if (saved.users) users = saved.users;
+      if (saved.chats) chats = saved.chats;
+      if (saved.currentUser && users[saved.currentUser]) currentUser = saved.currentUser;
+    }
+  } catch (e){
+    // belum ada data tersimpan, pakai data awal (seed)
+  }
+  storageReady = true;
+}
+
+/* ============ HELPERS ============ */
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+function closeOverlay(id){ document.getElementById(id).classList.remove("show"); }
+function initials(name){ return name.trim().charAt(0).toUpperCase(); }
+function avatarColor(name){
+  const colors = ["#00a884","#7f39fb","#3b82f6","#f15c6d","#ffb020","#06cf9c"];
+  let sum = 0; for (const c of name) sum += c.charCodeAt(0);
+  return colors[sum % colors.length];
+}
+
+/* ============ AUTH: LOGIN ============ */
+function goToRegister(){ document.getElementById("login-error").classList.remove("show"); showScreen("screen-register"); }
+function goToLogin(){ showScreen("screen-login"); }
+
+function loginUser(){
+  const uname = document.getElementById("login-username").value.trim().toLowerCase();
+  const pass = document.getElementById("login-password").value;
+  const errBox = document.getElementById("login-error");
+  if (!uname || !pass){
+    errBox.textContent = "Isi username dan kata sandi dulu ya.";
+    errBox.classList.add("show");
+    return;
+  }
+  const user = users[uname];
+  if (!user || user.password !== pass){
+    errBox.textContent = "Username atau kata sandi salah.";
+    errBox.classList.add("show");
+    return;
+  }
+  errBox.classList.remove("show");
+  currentUser = uname;
+  document.getElementById("my-avatar").textContent = initials(uname);
+  document.getElementById("my-avatar").style.background = avatarColor(uname);
+  document.getElementById("login-username").value = "";
+  document.getElementById("login-password").value = "";
+  switchTab("chat");
+  showScreen("screen-home");
+  renderChatList();
+  updateReqBadge();
+  saveState();
+}
+
+function logout(){
+  currentUser = null;
+  activeChatWith = null;
+  document.getElementById("menu-dropdown").classList.remove("show");
+  document.getElementById("req-badge").style.display = "none";
+  showScreen("screen-login");
+  saveState();
+}
+
+/* ============ AUTH: REGISTER ============ */
+let usernameAvailable = false;
+let passwordStrongEnough = false;
+let passwordsMatch = false;
+
+function onUsernameInput(){
+  const val = document.getElementById("reg-username").value.trim().toLowerCase();
+  const hint = document.getElementById("reg-username-hint");
+  const validFormat = /^[a-z0-9_.]{4,20}$/.test(val);
+
+  if (!val){
+    hint.textContent = "Min. 4 karakter, huruf/angka/underscore";
+    hint.className = "hint neutral";
+    usernameAvailable = false;
+  } else if (!validFormat){
+    hint.textContent = "Hanya huruf kecil, angka, titik, underscore (min 4 karakter)";
+    hint.className = "hint bad";
+    usernameAvailable = false;
+  } else if (users[val]){
+    hint.textContent = "Username '" + val + "' sudah dipakai ❌";
+    hint.className = "hint bad";
+    usernameAvailable = false;
+  } else {
+    hint.textContent = "Username '" + val + "' tersedia ✅";
+    hint.className = "hint ok";
+    usernameAvailable = true;
+  }
+  updateRegisterButton();
+}
+
+function passwordScore(pw){
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  if (pw.length >= 12) score++;
+  return score; // 0-5
+}
+
+function onPasswordInput(){
+  const pw = document.getElementById("reg-password").value;
+  const hint = document.getElementById("reg-password-hint");
+  const bars = [document.getElementById("sb1"), document.getElementById("sb2"), document.getElementById("sb3")];
+  bars.forEach(b => b.className = "");
+
+  const score = passwordScore(pw);
+  if (!pw){
+    hint.textContent = "Gunakan campuran huruf besar, kecil, angka & simbol";
+    hint.className = "hint neutral";
+    passwordStrongEnough = false;
+  } else if (score <= 2){
+    bars[0].classList.add("on-weak");
+    hint.textContent = "Lemah — tambahin huruf besar, angka, atau simbol";
+    hint.className = "hint bad";
+    passwordStrongEnough = false;
+  } else if (score <= 3){
+    bars[0].classList.add("on-medium"); bars[1].classList.add("on-medium");
+    hint.textContent = "Sedang — lumayan, bisa lebih kuat lagi";
+    hint.className = "hint neutral";
+    passwordStrongEnough = pw.length >= 8;
+  } else {
+    bars[0].classList.add("on-strong"); bars[1].classList.add("on-strong"); bars[2].classList.add("on-strong");
+    hint.textContent = "Kuat 💪";
+    hint.className = "hint ok";
+    passwordStrongEnough = true;
+  }
+  onPassword2Input();
+  updateRegisterButton();
+}
+
+function onPassword2Input(){
+  const pw = document.getElementById("reg-password").value;
+  const pw2 = document.getElementById("reg-password2").value;
+  const hint = document.getElementById("reg-password2-hint");
+  if (!pw2){
+    hint.textContent = "";
+    passwordsMatch = false;
+  } else if (pw !== pw2){
+    hint.textContent = "Kata sandi tidak sama ❌";
+    hint.className = "hint bad";
+    passwordsMatch = false;
+  } else {
+    hint.textContent = "Cocok ✅";
+    hint.className = "hint ok";
+    passwordsMatch = true;
+  }
+  updateRegisterButton();
+}
+
+function updateRegisterButton(){
+  document.getElementById("reg-submit").disabled =
+    !(usernameAvailable && passwordStrongEnough && passwordsMatch);
+}
+
+function registerUser(){
+  if (!(usernameAvailable && passwordStrongEnough && passwordsMatch)) return;
+  const uname = document.getElementById("reg-username").value.trim().toLowerCase();
+  const pass = document.getElementById("reg-password").value;
+  users[uname] = { password: pass, status: null, friends: [], incoming: [], outgoing: [] };
+  saveState();
+  showToast("Akun @" + uname + " berhasil dibuat, silakan masuk");
+  // reset form
+  ["reg-username","reg-password","reg-password2"].forEach(id => document.getElementById(id).value = "");
+  usernameAvailable = false; passwordStrongEnough = false; passwordsMatch = false;
+  onUsernameInput(); onPasswordInput();
+  document.getElementById("login-username").value = uname;
+  goToLogin();
+}
+
+/* ============ TABS ============ */
+function switchTab(tab){
+  activeTab = tab;
+  if (tab === "chat"){
+    showScreen("screen-home");
+    renderChatList();
+  } else {
+    showScreen("screen-status");
+    renderStatusList();
+  }
+}
+
+/* ============ CHAT LIST ============ */
+function renderChatList(){
+  const area = document.getElementById("chat-list-area");
+  const partners = Object.keys(chats);
+  if (partners.length === 0){
+    area.innerHTML = `<div class="empty-state">
+        <div style="font-size:34px;">💬</div>
+        <div>Belum ada chat. Ketuk tombol pensil atau bulat hijau untuk cari username dan mulai ngobrol.</div>
+      </div>`;
+    return;
+  }
+  area.innerHTML = "";
+  partners.forEach(p => {
+    const msgs = chats[p];
+    const last = msgs[msgs.length - 1];
+    const div = document.createElement("div");
+    div.className = "chat-item";
+    div.onclick = () => openChat(p);
+    div.innerHTML = `
+      <div class="chat-avatar" style="background:${avatarColor(p)}">${initials(p)}</div>
+      <div class="chat-info">
+        <div class="chat-top">
+          <span class="chat-name">@${p}</span>
+          <span class="chat-time">${last ? last.time : ""}</span>
+        </div>
+        <div class="chat-preview">${last ? (last.from === "me" ? "Anda: " : "") + last.text : ""}</div>
+      </div>`;
+    area.appendChild(div);
+  });
+}
+
+/* ============ NEW CHAT / SEARCH USERNAME ============ */
+function openNewChat(){
+  document.getElementById("search-username-input").value = "";
+  document.getElementById("menu-dropdown").classList.remove("show");
+  showScreen("screen-newchat");
+  renderSearchResults();
+}
+function closeNewChat(){ showScreen("screen-home"); }
+
+function renderSearchResults(){
+  const q = document.getElementById("search-username-input").value.trim().toLowerCase();
+  const area = document.getElementById("search-results");
+  const matches = Object.keys(users).filter(u => u !== currentUser && (q === "" || u.includes(q)));
+
+  if (matches.length === 0){
+    area.innerHTML = `<div class="empty-state" style="height:auto;padding-top:60px;">
+      Tidak ada username yang cocok dengan "${q}"</div>`;
+    return;
+  }
+  const me = users[currentUser];
+  area.innerHTML = "";
+  matches.forEach(u => {
+    const isFriend = me.friends.includes(u);
+    const isPending = me.outgoing.includes(u);
+    let actionHtml;
+    if (isFriend){
+      actionHtml = `<button class="friend-action-btn chat" onclick="closeNewChat(); openChat('${u}')">Chat</button>`;
+    } else if (isPending){
+      actionHtml = `<button class="friend-action-btn pending" disabled>Menunggu</button>`;
+    } else {
+      actionHtml = `<button class="friend-action-btn add" onclick="event.stopPropagation(); sendFriendRequest('${u}')">+ Tambah</button>`;
+    }
+    const div = document.createElement("div");
+    div.className = "chat-item";
+    div.innerHTML = `
+      <div class="chat-avatar" style="background:${avatarColor(u)}">${initials(u)}</div>
+      <div class="chat-info" style="border-bottom:none;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <div class="chat-name">@${u}</div>
+          <div class="chat-preview">${isFriend ? "Sudah berteman" : "Masukin username, lalu kirim permintaan"}</div>
+        </div>
+        ${actionHtml}
+      </div>`;
+    area.appendChild(div);
+  });
+}
+
+/* ============ FRIEND REQUESTS ============ */
+function sendFriendRequest(target){
+  const me = users[currentUser];
+  if (me.friends.includes(target) || me.outgoing.includes(target)) return;
+  me.outgoing.push(target);
+  users[target].incoming.push(currentUser);
+  showToast("Permintaan terkirim ke @" + target + ", menunggu diterima");
+  renderSearchResults();
+  saveState();
+
+  // simulasi: user tujuan menerima permintaan setelah beberapa saat
+  setTimeout(() => {
+    const stillPending = users[target].incoming.includes(currentUser);
+    if (!stillPending) return; // sudah diproses manual duluan
+    confirmFriendship(currentUser, target);
+    if (document.getElementById("screen-newchat").classList.contains("active")) renderSearchResults();
+    showToast("@" + target + " menerima permintaan pertemanan Anda 🎉");
+    saveState();
+  }, 2500);
+}
+
+function confirmFriendship(userA, userB){
+  const a = users[userA], b = users[userB];
+  if (!a.friends.includes(userB)) a.friends.push(userB);
+  if (!b.friends.includes(userA)) b.friends.push(userA);
+  a.outgoing = a.outgoing.filter(x => x !== userB);
+  b.outgoing = b.outgoing.filter(x => x !== userA);
+  a.incoming = a.incoming.filter(x => x !== userB);
+  b.incoming = b.incoming.filter(x => x !== userA);
+  if (currentUser === userA || currentUser === userB) updateReqBadge();
+}
+
+function updateReqBadge(){
+  if (!currentUser) return;
+  const count = users[currentUser].incoming.length;
+  const badge = document.getElementById("req-badge");
+  if (count > 0){
+    badge.textContent = count;
+    badge.style.display = "flex";
+  } else {
+    badge.style.display = "none";
+  }
+}
+
+function openRequestsScreen(){
+  document.getElementById("menu-dropdown").classList.remove("show");
+  showScreen("screen-requests");
+  renderRequestsList();
+}
+function closeRequestsScreen(){
+  showScreen("screen-home");
+}
+function renderRequestsList(){
+  const area = document.getElementById("requests-list");
+  const incoming = users[currentUser].incoming;
+  if (incoming.length === 0){
+    area.innerHTML = `<div class="empty-state" style="height:auto;padding-top:60px;">
+      Tidak ada permintaan pertemanan masuk saat ini</div>`;
+    return;
+  }
+  area.innerHTML = "";
+  incoming.forEach(u => {
+    const div = document.createElement("div");
+    div.className = "request-row";
+    div.innerHTML = `
+      <div class="chat-avatar" style="background:${avatarColor(u)}">${initials(u)}</div>
+      <div class="info">
+        <div class="name">@${u}</div>
+        <div class="sub">Masukin username Anda, ingin berteman</div>
+      </div>
+      <div class="actions">
+        <button class="btn-accept" onclick="acceptRequest('${u}')">Terima</button>
+        <button class="btn-decline" onclick="declineRequest('${u}')">Tolak</button>
+      </div>`;
+    area.appendChild(div);
+  });
+}
+function acceptRequest(fromUser){
+  confirmFriendship(currentUser, fromUser);
+  showToast("Anda dan @" + fromUser + " sekarang berteman");
+  renderRequestsList();
+  updateReqBadge();
+  saveState();
+}
+function declineRequest(fromUser){
+  users[currentUser].incoming = users[currentUser].incoming.filter(x => x !== fromUser);
+  users[fromUser].outgoing = users[fromUser].outgoing.filter(x => x !== currentUser);
+  renderRequestsList();
+  updateReqBadge();
+  saveState();
+}
+
+/* ============ CHAT CONVERSATION ============ */
+function openChat(username){
+  activeChatWith = username;
+  if (!chats[username]) chats[username] = [];
+  document.getElementById("chat-partner-name").textContent = "@" + username;
+  document.getElementById("chat-partner-avatar").textContent = initials(username);
+  document.getElementById("chat-partner-avatar").style.background = avatarColor(username);
+  showScreen("screen-chat");
+  renderMessages();
+}
+function closeChat(){
+  activeChatWith = null;
+  showScreen("screen-home");
+  renderChatList();
+}
+function renderMessages(){
+  const area = document.getElementById("messages-area");
+  const msgs = chats[activeChatWith] || [];
+  area.innerHTML = "";
+  msgs.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "bubble " + (m.from === "me" ? "out" : "in");
+    div.innerHTML = `${escapeHtml(m.text)}<div class="t">${m.time}</div>`;
+    area.appendChild(div);
+  });
+  area.scrollTop = area.scrollHeight;
+}
+function escapeHtml(str){
+  const d = document.createElement("div"); d.textContent = str; return d.innerHTML;
+}
+function nowTime(){
+  const d = new Date();
+  return d.getHours().toString().padStart(2,"0") + ":" + d.getMinutes().toString().padStart(2,"0");
+}
+function sendMessage(){
+  const input = document.getElementById("message-input");
+  const text = input.value.trim();
+  if (!text || !activeChatWith) return;
+  chats[activeChatWith].push({ from: "me", text, time: nowTime() });
+  input.value = "";
+  renderMessages();
+  saveState();
+  // balasan otomatis biar demo terasa hidup
+  const partner = activeChatWith;
+  setTimeout(() => {
+    if (activeChatWith !== partner) return;
+    const reply = seedAutoReplies[Math.floor(Math.random() * seedAutoReplies.length)];
+    chats[partner].push({ from: partner, text: reply, time: nowTime() });
+    renderMessages();
+    saveState();
+  }, 900);
+}
+
+/* ============ STATUS ============ */
+function renderStatusList(){
+  const area = document.getElementById("status-list-area");
+  const mine = users[currentUser].status;
+  let html = `<div class="status-section-title">Status saya</div>
+    <div class="status-item" onclick="${mine ? `viewStatus('${currentUser}')` : 'openMyStatusEditor()'}">
+      <div class="status-ring mine"><div class="inner">
+        ${initials(currentUser)}
+        <div class="status-plus" onclick="event.stopPropagation(); openMyStatusEditor();">+</div>
+      </div></div>
+      <div>
+        <div class="status-name">Anda</div>
+        <div class="status-time">${mine ? mine.text : "Ketuk untuk tambah status"}</div>
+      </div>
+    </div>
+    <div class="status-section-title">Update terbaru</div>`;
+
+  const others = Object.keys(users).filter(u => u !== currentUser && users[u].status);
+  if (others.length === 0){
+    html += `<div class="empty-state" style="height:auto;padding:20px 40px;">Belum ada status dari kontak lain</div>`;
+  } else {
+    others.forEach(u => {
+      html += `<div class="status-item" onclick="viewStatus('${u}')">
+        <div class="status-ring"><div class="inner">${initials(u)}</div></div>
+        <div>
+          <div class="status-name">@${u}</div>
+          <div class="status-time">${users[u].status.time}</div>
+        </div>
+      </div>`;
+    });
+  }
+  area.innerHTML = html;
+}
+function viewStatus(username){
+  const s = users[username].status;
+  if (!s) return;
+  document.getElementById("status-view-name").textContent = "@" + username;
+  document.getElementById("status-view-text").textContent = s.text;
+  document.getElementById("status-overlay").classList.add("show");
+}
+function openMyStatusEditor(){
+  document.getElementById("menu-dropdown").classList.remove("show");
+  document.getElementById("mystatus-input").value = users[currentUser].status ? users[currentUser].status.text : "";
+  document.getElementById("mystatus-overlay").classList.add("show");
+}
+function saveMyStatus(){
+  const text = document.getElementById("mystatus-input").value.trim();
+  if (!text) return;
+  users[currentUser].status = { text, time: "Baru saja" };
+  closeOverlay("mystatus-overlay");
+  showToast("Status dibagikan");
+  if (activeTab === "status") renderStatusList();
+  saveState();
+}
+
+/* ============ MISC ============ */
+function toggleMenu(){
+  document.getElementById("menu-dropdown").classList.toggle("show");
+}
+document.addEventListener("click", (e) => {
+  const menu = document.getElementById("menu-dropdown");
+  if (!menu.contains(e.target) && e.target.id !== "my-avatar"){
+    menu.classList.remove("show");
+  }
+});
+
+/* init hint states */
+onUsernameInput();
+onPasswordInput();
+
+/* ============ INIT: cek sesi tersimpan biar gak perlu login ulang ============ */
+(async function init(){
+  await loadState();
+  if (currentUser && users[currentUser]){
+    document.getElementById("my-avatar").textContent = initials(currentUser);
+    document.getElementById("my-avatar").style.background = avatarColor(currentUser);
+    switchTab("chat");
+    showScreen("screen-home");
+    renderChatList();
+    updateReqBadge();
+  } else {
+    currentUser = null;
+    showScreen("screen-login");
+  }
+})();
+</script>
+</body>
+</html>
